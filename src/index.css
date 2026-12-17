@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #07090F;
+    color: #F4EFE6;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Custom minimal range slider styling for lunar tactile controls */
+input[type="range"].lunar-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].lunar-slider:focus-visible {
+  outline: 2px solid #E8C476;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+input[type="range"].lunar-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(244, 239, 230, 0.14);
+}
+
+input[type="range"].lunar-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  background: #F4EFE6;
+  border: 2px solid #07090F;
+  box-shadow: 0 0 0 1px rgba(232, 196, 118, 0.45), 0 4px 12px rgba(0, 0, 0, 0.45);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].lunar-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+input[type="range"].lunar-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(244, 239, 230, 0.14);
+}
+
+input[type="range"].lunar-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #F4EFE6;
+  border: 2px solid #07090F;
+  box-shadow: 0 0 0 1px rgba(232, 196, 118, 0.45), 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

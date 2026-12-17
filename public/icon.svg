@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1021" />
+      <stop offset="100%" stop-color="#04060C" />
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="256" y1="84" x2="256" y2="428" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111936" />
+      <stop offset="65%" stop-color="#070B16" />
+      <stop offset="100%" stop-color="#030408" />
+    </linearGradient>
+    <radialGradient id="starGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#F6E6B4" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#F6E6B4" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Base canvas -->
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+
+  <!-- Phone silhouette frame -->
+  <rect x="136" y="64" width="240" height="384" rx="40" fill="#1A2238" stroke="#364263" stroke-width="6" />
+  <!-- Phone screen full of stars -->
+  <rect x="150" y="78" width="212" height="356" rx="28" fill="url(#screenGrad)" />
+
+  <!-- Subtle speaker notch -->
+  <rect x="224" y="90" width="64" height="6" rx="3" fill="#232D47" />
+
+  <!-- Soft ambient starlight -->
+  <circle cx="256" cy="240" r="96" fill="url(#starGlow)" />
+
+  <!-- Hero 4-point north star -->
+  <path d="M256 178 L266 218 L306 228 L266 238 L256 278 L246 238 L206 228 L246 218 Z" fill="#F6E6B4" />
+
+  <!-- Secondary 4-point stars -->
+  <path d="M196 146 L200 160 L214 164 L200 168 L196 182 L192 168 L178 164 L192 160 Z" fill="#E8EEF8" />
+  <path d="M318 292 L322 304 L334 308 L322 312 L318 324 L314 312 L302 308 L314 304 Z" fill="#F6E6B4" opacity="0.9" />
+  <path d="M204 334 L207 344 L217 347 L207 350 L204 360 L201 350 L191 347 L201 344 Z" fill="#DDE6F5" opacity="0.85" />
+
+  <!-- Starfield dots -->
+  <circle cx="312" cy="144" r="4.5" fill="#F4EFE6" />
+  <circle cx="182" cy="264" r="4" fill="#F6E6B4" />
+  <circle cx="326" cy="212" r="3.5" fill="#CBD8EE" />
+  <circle cx="242" cy="314" r="3" fill="#E8EEF8" opacity="0.8" />
+  <circle cx="282" cy="368" r="4" fill="#F6E6B4" opacity="0.85" />
+  <circle cx="176" cy="382" r="3" fill="#CBD8EE" opacity="0.65" />
+  <circle cx="332" cy="386" r="2.8" fill="#E8EEF8" opacity="0.6" />
+  <circle cx="222" cy="128" r="2.5" fill="#CBD8EE" opacity="0.7" />
+  <circle cx="284" cy="176" r="2.5" fill="#F6E6B4" opacity="0.75" />
+  <circle cx="188" cy="206" r="2.2" fill="#E8EEF8" opacity="0.6" />
+  <circle cx="268" cy="284" r="2.2" fill="#CBD8EE" opacity="0.55" />
+
+  <!-- Horizon sunset glow line at bottom of screen -->
+  <path d="M168 410 H344" stroke="#E8C476" stroke-width="2.5" stroke-linecap="round" opacity="0.35" />
+</svg>

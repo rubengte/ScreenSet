@@ -1,0 +1,6 @@
+{
+  "name": "ScreenSet",
+  "description": "Sunset for your screen. Pure AMOLED blackout overlay with a customizable Full Moon trigger, Wake Lock support, and pocket-safe unlock modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

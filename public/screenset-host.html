@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ScreenSet — Sunset for Your Screen</title>
+  <meta name="description" content="Sunset for your screen. Pure AMOLED blackout overlay with a customizable Full Moon trigger, Wake Lock support, and pocket-safe 2-finger unlock." />
+  <meta name="theme-color" content="#07090F" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090F;
+      --surface: #0F131E;
+      --surface-alt: #0A0E18;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #F4EFE6;
+      --muted: #9AA5B8;
+      --accent: #E8C476;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      min-height: 100vh;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, .brand { font-family: 'Outfit', system-ui, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 9, 15, 0.88);
+      backdrop-filter: blur(10px);
+    }
+    .header-inner {
+      max-width: 1152px; margin: 0 auto; height: 56px;
+      padding: 0 20px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .brand { font-size: 18px; font-weight: 600; color: var(--text); text-decoration: none; }
+    .nav-links { display: none; gap: 24px; font-size: 14px; color: var(--muted); }
+    .nav-links a, .nav-links button {
+      background: none; border: 0; color: inherit; font: inherit; cursor: pointer; text-decoration: none;
+    }
+    .nav-links a:hover, .nav-links button:hover { color: var(--text); }
+    @media (min-width: 768px) { .nav-links { display: flex; } }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent); color: #07090F;
+      border: 0; border-radius: 12px; padding: 9px 16px;
+      font: 600 12px/1 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+    }
+    .btn-primary:hover { background: #F0D38E; }
+
+    main { max-width: 1152px; margin: 0 auto; padding: 28px 20px 44px; }
+    .intro { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 28px; }
+    .intro h1 { font-size: clamp(28px, 4vw, 36px); font-weight: 600; letter-spacing: -0.02em; }
+    .intro p { margin-top: 8px; max-width: 640px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+    .intro-meta { font-size: 12px; color: #8D97AB; }
+
+    .grid { display: grid; grid-template-columns: 1fr; gap: 28px; }
+    @media (min-width: 1024px) { .grid { grid-template-columns: 7fr 5fr; } }
+
+    .stage {
+      position: relative; min-height: 400px; border-radius: 24px;
+      border: 1px solid var(--border); background: #05070D; overflow: hidden;
+    }
+    @media (min-width: 1024px) { .stage { min-height: 520px; } }
+    .stage svg.stars { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .stage-hint {
+      position: absolute; bottom: 16px; left: 16px; right: 16px;
+      text-align: center; font-size: 12px; color: rgba(141, 151, 171, 0.9); pointer-events: none;
+    }
+
+    .moon-wrap {
+      position: absolute; z-index: 20; transform: translate(-50%, -50%);
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .moon-btn {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      background: transparent; border: 0; border-radius: 9999px; cursor: pointer;
+      touch-action: none; user-select: none; -webkit-touch-callout: none;
+      transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .moon-btn:active { transform: scale(0.95); }
+    .hold-ring { position: absolute; pointer-events: none; transform: rotate(-90deg); }
+
+    .mode-menu {
+      position: absolute; z-index: 30; width: 220px; padding: 6px;
+      border-radius: 16px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15, 19, 30, 0.96); backdrop-filter: blur(12px);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+    .mode-menu.above { bottom: calc(100% + 14px); }
+    .mode-menu.below { top: calc(100% + 14px); }
+    .mode-opt {
+      width: 100%; text-align: left; border: 0; border-radius: 12px;
+      padding: 10px 12px; background: transparent; color: var(--muted); cursor: pointer;
+      display: block;
+    }
+    .mode-opt.active, .mode-opt.hovering { background: rgba(232, 196, 118, 0.18); color: var(--text); }
+    .mode-opt strong { display: block; font-size: 14px; font-weight: 600; color: var(--text); }
+    .mode-opt span { font-size: 12px; color: #8D97AB; }
+
+    .controls {
+      border-radius: 24px; border: 1px solid var(--border); background: var(--surface);
+      padding: 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px;
+    }
+    .ctrl-head { display: flex; align-items: center; justify-content: space-between; }
+    .ctrl-head h2 { font-size: 16px; font-weight: 500; }
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 9999px; border: 0;
+      background: transparent; color: var(--muted); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+
+    .field { margin-top: 18px; }
+    .field-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+    .field-row .val { font-size: 12px; color: var(--accent); }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 34px; background: transparent; cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px; border-radius: 9999px; background: rgba(244, 239, 230, 0.14);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px;
+      border-radius: 9999px; background: var(--text); border: 2px solid var(--bg);
+      box-shadow: 0 0 0 1px rgba(232,196,118,0.45);
+    }
+
+    hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+
+    .seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      padding: 4px; border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
+    }
+    .seg button {
+      min-height: 44px; border: 0; border-radius: 8px; background: transparent;
+      color: #8D97AB; font: 500 14px/1 'Plus Jakarta Sans', sans-serif; cursor: pointer;
+    }
+    .seg button.active { background: #1A2133; color: var(--text); }
+    .mode-desc { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      width: 100%; min-height: 44px; background: transparent; border: 0; color: inherit;
+      text-align: left; cursor: pointer; margin-top: 10px;
+    }
+    .toggle-title { font-size: 14px; font-weight: 500; }
+    .toggle-sub { font-size: 12px; color: #8D97AB; margin-top: 2px; }
+    .switch {
+      width: 44px; height: 24px; border-radius: 9999px; background: rgba(255,255,255,0.16);
+      position: relative; flex-shrink: 0; transition: background 150ms;
+    }
+    .switch.on { background: var(--accent); }
+    .switch::after {
+      content: ''; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px;
+      border-radius: 9999px; background: var(--bg); transition: transform 150ms;
+    }
+    .switch.on::after { transform: translateX(20px); }
+
+    .ctrl-foot {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .link-btn {
+      background: transparent; border: 0; font: 500 12px/1 'Plus Jakarta Sans', sans-serif;
+      color: var(--muted); cursor: pointer; padding: 8px 0;
+    }
+    .link-btn:hover { color: var(--text); }
+    .link-btn.accent { color: var(--accent); }
+
+    /* Pure #000000 AMOLED blackout overlay */
+    #blackout {
+      position: fixed; inset: 0; z-index: 100; background: #000000;
+      display: none; touch-action: none; user-select: none;
+    }
+    #blackout.active { display: block; }
+    #wake-ring {
+      position: fixed; pointer-events: none; transform: translate(-50%, -50%) rotate(-90deg);
+      display: none;
+    }
+    #desktop-hint {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: #6B6559; display: none; pointer-events: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.76);
+      backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 460px; max-height: 88vh; overflow-y: auto;
+      border-radius: 24px; border: 1px solid rgba(255,255,255,0.16);
+      background: var(--surface); padding: 24px;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .modal-sub { font-size: 12px; color: #8D97AB; margin-top: 4px; }
+    .modal p { font-size: 14px; line-height: 1.6; color: #C6CFE0; margin-top: 14px; }
+    .card-box {
+      margin-top: 12px; border-radius: 16px; border: 1px solid var(--border);
+      background: var(--surface-alt); padding: 14px; font-size: 12px; line-height: 1.55; color: var(--muted);
+    }
+    .card-box strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 4px; }
+    .notice {
+      margin-top: 12px; border-radius: 12px; border: 1px solid rgba(232,196,118,0.35);
+      background: rgba(232,196,118,0.1); padding: 12px; font-size: 12px; line-height: 1.5; color: var(--text);
+      display: none;
+    }
+    .modal-actions { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .modal-actions .btn-primary { width: 100%; justify-content: center; padding: 13px 16px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <a class="brand" href="#stage">ScreenSet</a>
+      <nav class="nav-links">
+        <a href="#stage">Full Moon</a>
+        <a href="#controls">Controls</a>
+        <button type="button" id="nav-about">About</button>
+      </nav>
+      <button type="button" class="btn-primary" id="open-install">Install App</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <h1>Sunset for your screen.</h1>
+        <p>
+          Tap the Full Moon to turn AMOLED pixels pure black while keeping your phone awake.
+          Hold the moon to switch between instant tap wake and pocket-safe 2-finger unlock.
+        </p>
+      </div>
+      <div class="intro-meta" id="intro-meta">Dim mode · Wake Lock ready</div>
+    </section>
+
+    <div class="grid">
+      <section id="stage" class="stage">
+        <svg class="stars" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <radialGradient id="sky" cx="50%" cy="42%" r="72%">
+              <stop offset="0%" stop-color="#121A31" />
+              <stop offset="65%" stop-color="#090D18" />
+              <stop offset="100%" stop-color="#05070D" />
+            </radialGradient>
+          </defs>
+          <rect width="100" height="100" fill="url(#sky)" />
+          <circle cx="12" cy="14" r="0.36" fill="#E2E9F5" opacity="0.75" />
+          <circle cx="24" cy="9" r="0.25" fill="#E2E9F5" opacity="0.5" />
+          <circle cx="38" cy="19" r="0.42" fill="#F6E6B4" opacity="0.8" />
+          <circle cx="52" cy="11" r="0.28" fill="#E2E9F5" opacity="0.55" />
+          <circle cx="68" cy="16" r="0.34" fill="#E2E9F5" opacity="0.7" />
+          <circle cx="84" cy="10" r="0.39" fill="#F6E6B4" opacity="0.8" />
+          <circle cx="16" cy="33" r="0.31" fill="#E2E9F5" opacity="0.6" />
+          <circle cx="76" cy="32" r="0.34" fill="#E2E9F5" opacity="0.65" />
+          <circle cx="88" cy="42" r="0.39" fill="#E2E9F5" opacity="0.75" />
+          <circle cx="9" cy="54" r="0.36" fill="#F6E6B4" opacity="0.7" />
+          <circle cx="41" cy="74" r="0.31" fill="#E2E9F5" opacity="0.55" />
+          <circle cx="64" cy="68" r="0.42" fill="#F6E6B4" opacity="0.8" />
+          <circle cx="81" cy="59" r="0.28" fill="#E2E9F5" opacity="0.5" />
+          <circle cx="15" cy="84" r="0.34" fill="#E2E9F5" opacity="0.65" />
+          <circle cx="55" cy="86" r="0.31" fill="#E2E9F5" opacity="0.6" />
+          <circle cx="74" cy="88" r="0.36" fill="#E2E9F5" opacity="0.7" />
+        </svg>
+
+        <div class="moon-wrap" id="moon-wrap" style="left: 50%; top: 48%;">
+          <div style="position: relative; display: flex; align-items: center; justify-content: center;">
+            <svg class="hold-ring" id="hold-ring" width="128" height="128" viewBox="0 0 128 128" style="display: none;">
+              <circle cx="64" cy="64" r="61" stroke="rgba(244,239,230,0.16)" stroke-width="2.5" fill="none" />
+              <circle id="hold-ring-arc" cx="64" cy="64" r="61" stroke="#E8C476" stroke-width="2.5" stroke-linecap="round" fill="none" />
+            </svg>
+            <button type="button" class="moon-btn" id="moon-btn" aria-label="Tap to dim screen. Hold to switch mode.">
+              <svg id="moon-svg" width="108" height="108" viewBox="0 0 120 120" fill="none">
+                <defs>
+                  <radialGradient id="moon-disc" cx="38%" cy="35%" r="68%">
+                    <stop offset="0%" stop-color="#FFFDF7" />
+                    <stop offset="52%" stop-color="#F4EFE6" />
+                    <stop offset="85%" stop-color="#DED6C6" />
+                    <stop offset="100%" stop-color="#C4BAA8" />
+                  </radialGradient>
+                </defs>
+                <circle cx="60" cy="60" r="56" fill="url(#moon-disc)" />
+                <ellipse cx="44" cy="43" rx="14" ry="11" transform="rotate(-18 44 43)" fill="#D2C9B8" opacity="0.45" />
+                <ellipse cx="74" cy="48" rx="10" ry="13" transform="rotate(14 74 48)" fill="#CBC1AF" opacity="0.38" />
+                <ellipse cx="56" cy="72" rx="16" ry="9" transform="rotate(-8 56 72)" fill="#D5CCB9" opacity="0.35" />
+                <circle cx="38" cy="68" r="5.5" fill="#C7BDA9" opacity="0.42" />
+                <circle cx="80" cy="76" r="4" fill="#C2B8A4" opacity="0.4" />
+                <circle cx="60" cy="60" r="55.5" stroke="#FFFDF7" stroke-opacity="0.45" stroke-width="1" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="mode-menu above" id="mode-menu" style="display: none;">
+            <button type="button" class="mode-opt" data-mode="dim">
+              <strong>Dim</strong>
+              <span>Tap screen to wake</span>
+            </button>
+            <button type="button" class="mode-opt" data-mode="combo" style="margin-top: 4px;">
+              <strong>Combo</strong>
+              <span>2-finger pocket unlock</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="stage-hint">Tap moon to dim · Hold moon to switch Dim / Combo · Drag to place</p>
+      </section>
+
+      <aside id="controls" class="controls">
+        <div>
+          <div class="ctrl-head">
+            <h2>Moon Controls</h2>
+            <button type="button" class="icon-btn" id="open-info" aria-label="About ScreenSet">&#9432;</button>
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="size-slider">Moon Size</label>
+              <span class="val mono" id="size-val">108 px</span>
+            </div>
+            <input id="size-slider" type="range" min="56" max="168" step="2" value="108" />
+          </div>
+
+          <div class="field">
+            <div class="field-row">
+              <label for="opacity-slider">Moon Opacity</label>
+              <span class="val mono" id="opacity-val">90%</span>
+            </div>
+            <input id="opacity-slider" type="range" min="0.15" max="1" step="0.05" value="0.9" />
+          </div>
+
+          <hr />
+
+          <div>
+            <div class="field-row">
+              <span>Wake Mode</span>
+              <span style="font-size: 12px; color: #8D97AB;">Or hold the moon</span>
+            </div>
+            <div class="seg">
+              <button type="button" id="seg-dim" class="active">Dim</button>
+              <button type="button" id="seg-combo">Combo</button>
+            </div>
+            <p class="mode-desc" id="mode-desc">
+              Tap anywhere on the black screen to turn it back on instantly.
+            </p>
+          </div>
+
+          <hr />
+
+          <button type="button" class="toggle-row" id="toggle-wakelock">
+            <div>
+              <div class="toggle-title">Keep Screen Awake</div>
+              <div class="toggle-sub mono" id="wakelock-status">Prevents sleep &amp; lock while open</div>
+            </div>
+            <span class="switch on" id="switch-wakelock"></span>
+          </button>
+
+          <button type="button" class="toggle-row" id="toggle-fullscreen">
+            <div>
+              <div class="toggle-title">Fullscreen Blackout</div>
+              <div class="toggle-sub">Covers browser bars during sunset</div>
+            </div>
+            <span class="switch on" id="switch-fullscreen"></span>
+          </button>
+        </div>
+
+        <div class="ctrl-foot">
+          <button type="button" class="link-btn" id="reset-moon">Reset moon</button>
+          <button type="button" class="link-btn accent" id="foot-install">Get Android APK</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- Pure #000000 AMOLED Blackout -->
+  <div id="blackout" tabindex="0">
+    <svg id="wake-ring" width="84" height="84" viewBox="0 0 84 84">
+      <circle cx="42" cy="42" r="34" stroke="rgba(232,196,118,0.14)" stroke-width="3" fill="none" />
+      <circle id="wake-ring-arc" cx="42" cy="42" r="34" stroke="rgba(232,196,118,0.6)" stroke-width="3" stroke-linecap="round" fill="none" />
+    </svg>
+    <div id="desktop-hint">Combo active — hold click, or press ↑ + ↓ to wake</div>
+  </div>
+
+  <!-- Info Modal (ⓘ) -->
+  <div class="modal-backdrop" id="info-modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <h2>ScreenSet</h2>
+          <div class="modal-sub">Version 1.0 · Created by Ruben</div>
+        </div>
+        <button type="button" class="icon-btn" id="close-info" aria-label="Close">&times;</button>
+      </div>
+      <p>
+        Sunset for your screen. Places a customizable Full Moon over your apps so you can turn
+        AMOLED pixels pure black with one tap—keeping your phone and active apps awake without
+        locking or draining your battery.
+      </p>
+      <div class="card-box">
+        <strong>Safe Opt-In APK Download</strong>
+        Because browsers cannot float controls over other apps, Install App downloads the ScreenSet
+        Android APK directly from this server. Zero ads, zero tracking, 100% local.
+      </div>
+      <div class="card-box">
+        <strong>1. Allow &ldquo;Display over other apps&rdquo;</strong>
+        Lets the Full Moon float cleanly above trackers, maps, and browsers so you can dim your
+        screen without leaving the app you are using.
+      </div>
+      <div class="card-box">
+        <strong>2. Set Battery Saver to &ldquo;No restrictions&rdquo;</strong>
+        Prevents Xiaomi MIUI / Android from closing the floating Full Moon while your phone is in
+        your pocket.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="info-to-install">Install App</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install Modal -->
+  <div class="modal-backdrop" id="install-modal">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <h2>Install ScreenSet</h2>
+          <div class="modal-sub">Android Overlay App · ScreenSet.apk</div>
+        </div>
+        <button type="button" class="icon-btn" id="close-install" aria-label="Close">&times;</button>
+      </div>
+      <p>
+        To float the Full Moon on top of your trackers, maps, and browser without putting them to
+        sleep, ScreenSet installs as a lightweight native Android app.
+      </p>
+      <div class="card-box">
+        <strong>After Installing on Android / Xiaomi</strong>
+        1. Allow <em>Display over other apps</em>.<br />
+        2. Set Battery saver to <em>No restrictions</em>.
+      </div>
+      <div class="notice" id="apk-notice">
+        <strong>ScreenSet.apk</strong> is not uploaded to this folder yet. Place
+        <span class="mono">ScreenSet.apk</span> next to <span class="mono">index.html</span> on
+        your server and this button will download it directly.
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="download-apk">Download ScreenSet.apk</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'screenset:settings:v1';
+      const state = Object.assign(
+        { moonSize: 108, moonOpacity: 0.9, wakeMode: 'dim', keepWakeLock: true, enterFullscreen: true, moonPos: { x: 50, y: 48 } },
+        JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+      );
+
+      const el = (id) => document.getElementById(id);
+      const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+      const stage = el('stage');
+      const moonWrap = el('moon-wrap');
+      const moonBtn = el('moon-btn');
+      const moonSvg = el('moon-svg');
+      const holdRing = el('hold-ring');
+      const holdRingArc = el('hold-ring-arc');
+      const modeMenu = el('mode-menu');
+      const sizeSlider = el('size-slider');
+      const opacitySlider = el('opacity-slider');
+      const blackout = el('blackout');
+      const wakeRing = el('wake-ring');
+      const wakeRingArc = el('wake-ring-arc');
+      const desktopHint = el('desktop-hint');
+
+      function renderUI() {
+        moonWrap.style.left = state.moonPos.x + '%';
+        moonWrap.style.top = state.moonPos.y + '%';
+        moonSvg.setAttribute('width', state.moonSize);
+        moonSvg.setAttribute('height', state.moonSize);
+        moonSvg.style.opacity = state.moonOpacity;
+        moonBtn.style.filter = 'drop-shadow(0 0 ' + Math.round(state.moonSize * 0.24) + 'px rgba(244,239,230,' + (0.22 * state.moonOpacity) + '))';
+
+        sizeSlider.value = state.moonSize;
+        opacitySlider.value = state.moonOpacity;
+        el('size-val').textContent = state.moonSize + ' px';
+        el('opacity-val').textContent = Math.round(state.moonOpacity * 100) + '%';
+
+        el('seg-dim').classList.toggle('active', state.wakeMode === 'dim');
+        el('seg-combo').classList.toggle('active', state.wakeMode === 'combo');
+        el('mode-desc').textContent = state.wakeMode === 'dim'
+          ? 'Tap anywhere on the black screen to turn it back on instantly.'
+          : 'Pocket-safe: single touches stay black. Hold 2 fingers for 1.5s to wake.';
+        el('switch-wakelock').classList.toggle('on', state.keepWakeLock);
+        el('switch-fullscreen').classList.toggle('on', state.enterFullscreen);
+
+        document.querySelectorAll('.mode-opt').forEach((b) => {
+          b.classList.toggle('active', b.dataset.mode === state.wakeMode);
+        });
+        modeMenu.className = 'mode-menu ' + (state.moonPos.y < 45 ? 'below' : 'above');
+        el('intro-meta').textContent = (state.wakeMode === 'dim' ? 'Dim mode' : 'Combo · 2-finger wake') + ' · Wake Lock ready';
+      }
+
+      // Wake Lock + Silent Canvas Video Fallback
+      let sentinel = null, videoEl = null, videoTimer = null, activeSec = 0, secTimer = null;
+      const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+      async function ensureAwake() {
+        if (!state.keepWakeLock || document.visibilityState !== 'visible') return;
+        if ('wakeLock' in navigator) {
+          try {
+            if (!sentinel || sentinel.released) {
+              sentinel = await navigator.wakeLock.request('screen');
+              sentinel.addEventListener('release', () => { sentinel = null; });
+            }
+            startCounter('Wake Lock active');
+            return;
+          } catch {}
+        }
+        if (!videoEl) {
+          try {
+            const c = document.createElement('canvas'); c.width = 2; c.height = 2;
+            const ctx = c.getContext('2d');
+            const draw = () => { if (ctx) { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 2, 2); } };
+            draw();
+            if (c.captureStream) {
+              const v = document.createElement('video');
+              v.muted = true; v.playsInline = true; v.loop = true; v.srcObject = c.captureStream(1);
+              v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0.001;pointer-events:none;bottom:0;right:0;';
+              document.body.appendChild(v);
+              videoTimer = setInterval(draw, 1000);
+              await v.play();
+              videoEl = v;
+              startCounter('Keep-awake fallback');
+            }
+          } catch {}
+        }
+      }
+
+      function releaseAwake() {
+        if (sentinel && !sentinel.released) sentinel.release().catch(() => {});
+        sentinel = null;
+        if (videoTimer) clearInterval(videoTimer);
+        if (videoEl) { videoEl.pause(); videoEl.remove(); videoEl = null; }
+        if (secTimer) clearInterval(secTimer);
+        secTimer = null; activeSec = 0;
+        el('wakelock-status').textContent = 'Prevents sleep & lock while open';
+      }
+
+      function startCounter(label) {
+        if (secTimer) return;
+        el('wakelock-status').textContent = label + ' · 00:00';
+        secTimer = setInterval(() => {
+          activeSec++;
+          el('wakelock-status').textContent = label + ' · ' + fmt(activeSec);
+        }, 1000);
+      }
+
+      // Blackout logic
+      let dimmedAt = 0, lastTouchAt = 0, wakeRaf = null;
+      const touches = new Map();
+      const keys = new Set();
+
+      function enterBlackout() {
+        dimmedAt = performance.now();
+        blackout.classList.add('active');
+        if (state.keepWakeLock) ensureAwake();
+        if (state.enterFullscreen && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }
+
+      function exitBlackout() {
+        cancelWakeHold();
+        blackout.classList.remove('active');
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
+
+      function cancelWakeHold() {
+        if (wakeRaf) cancelAnimationFrame(wakeRaf);
+        wakeRaf = null;
+        wakeRing.style.display = 'none';
+      }
+
+      function startWakeHold(ms, cx, cy) {
+        cancelWakeHold();
+        const r = 34, circ = 2 * Math.PI * r;
+        wakeRingArc.setAttribute('stroke-dasharray', circ);
+        wakeRing.style.left = cx + 'px'; wakeRing.style.top = cy + 'px';
+        wakeRing.style.display = 'block';
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / ms);
+          wakeRingArc.setAttribute('stroke-dashoffset', circ * (1 - p));
+          if (p >= 1) { exitBlackout(); return; }
+          wakeRaf = requestAnimationFrame(step);
+        };
+        wakeRaf = requestAnimationFrame(step);
+      }
+
+      blackout.addEventListener('touchstart', (e) => {
+        lastTouchAt = performance.now();
+        if (performance.now() - dimmedAt < 380) return;
+        if (state.wakeMode === 'dim') { e.preventDefault(); exitBlackout(); return; }
+        for (const t of e.changedTouches) touches.set(t.identifier, { x: t.clientX, y: t.clientY });
+        if (touches.size >= 2) {
+          let sx = 0, sy = 0; touches.forEach((p) => { sx += p.x; sy += p.y; });
+          startWakeHold(1500, sx / touches.size, sy / touches.size);
+        }
+      }, { passive: false });
+
+      blackout.addEventListener('touchend', (e) => {
+        lastTouchAt = performance.now();
+        for (const t of e.changedTouches) touches.delete(t.identifier);
+        if (state.wakeMode === 'combo' && touches.size < 2) cancelWakeHold();
+      });
+
+      blackout.addEventListener('mousedown', (e) => {
+        if (performance.now() - dimmedAt < 380 || performance.now() - lastTouchAt < 800) return;
+        if (state.wakeMode === 'dim') { exitBlackout(); return; }
+        desktopHint.style.display = 'block';
+        setTimeout(() => { desktopHint.style.display = 'none'; }, 2200);
+        startWakeHold(1400, e.clientX, e.clientY);
+      });
+      blackout.addEventListener('mouseup', cancelWakeHold);
+
+      window.addEventListener('keydown', (e) => {
+        if (!blackout.classList.contains('active') || performance.now() - dimmedAt < 380) return;
+        keys.add(e.code); keys.add(e.key);
+        if (state.wakeMode === 'dim' && (e.key === 'Escape' || e.key === ' ')) exitBlackout();
+        if (state.wakeMode === 'combo' && ((keys.has('ArrowUp') && keys.has('ArrowDown')) || (keys.has('AudioVolumeUp') && keys.has('AudioVolumeDown')))) exitBlackout();
+      });
+      window.addEventListener('keyup', (e) => { keys.delete(e.code); keys.delete(e.key); });
+
+      // Moon tap / hold / drag
+      let startPt = null, holdRaf = null, held = false, dragged = false, hoveredMode = null;
+
+      function hitOption(cx, cy) {
+        for (const opt of document.querySelectorAll('.mode-opt')) {
+          const r = opt.getBoundingClientRect();
+          if (cx >= r.left - 6 && cx <= r.right + 6 && cy >= r.top - 6 && cy <= r.bottom + 6) return opt.dataset.mode;
+        }
+        return null;
+      }
+
+      moonBtn.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        startPt = { x: e.clientX, y: e.clientY }; held = false; dragged = false;
+        try { moonBtn.setPointerCapture(e.pointerId); } catch {}
+        const ringSz = state.moonSize + 20, r = ringSz / 2 - 3, circ = 2 * Math.PI * r;
+        holdRing.setAttribute('width', ringSz); holdRing.setAttribute('height', ringSz);
+        holdRing.setAttribute('viewBox', '0 0 ' + ringSz + ' ' + ringSz);
+        const bgC = holdRing.children[0];
+        bgC.setAttribute('cx', ringSz / 2); bgC.setAttribute('cy', ringSz / 2); bgC.setAttribute('r', r);
+        holdRingArc.setAttribute('cx', ringSz / 2); holdRingArc.setAttribute('cy', ringSz / 2); holdRingArc.setAttribute('r', r);
+        holdRingArc.setAttribute('stroke-dasharray', circ);
+
+        const t0 = performance.now();
+        const tick = (now) => {
+          if (dragged || held) return;
+          const p = Math.min(1, (now - t0) / 460);
+          if (p > 0.08) { holdRing.style.display = 'block'; holdRingArc.setAttribute('stroke-dashoffset', circ * (1 - p)); }
+          if (p >= 1) {
+            held = true; holdRing.style.display = 'none'; modeMenu.style.display = 'block';
+            try { moonBtn.releasePointerCapture(e.pointerId); } catch {}
+            if (navigator.vibrate) navigator.vibrate(18);
+            return;
+          }
+          holdRaf = requestAnimationFrame(tick);
+        };
+        holdRaf = requestAnimationFrame(tick);
+      });
+
+      moonBtn.addEventListener('pointermove', (e) => {
+        if (held) {
+          hoveredMode = hitOption(e.clientX, e.clientY);
+          document.querySelectorAll('.mode-opt').forEach((b) => b.classList.toggle('hovering', b.dataset.mode === hoveredMode));
+          return;
+        }
+        if (!startPt) return;
+        if (!dragged && Math.hypot(e.clientX - startPt.x, e.clientY - startPt.y) > 14) {
+          dragged = true; if (holdRaf) cancelAnimationFrame(holdRaf); holdRing.style.display = 'none';
+        }
+        if (dragged) {
+          const rect = stage.getBoundingClientRect();
+          state.moonPos.x = Math.max(16, Math.min(84, ((e.clientX - rect.left) / rect.width) * 100));
+          state.moonPos.y = Math.max(20, Math.min(80, ((e.clientY - rect.top) / rect.height) * 100));
+          save(); renderUI();
+        }
+      });
+
+      moonBtn.addEventListener('pointerup', (e) => {
+        if (holdRaf) cancelAnimationFrame(holdRaf);
+        holdRing.style.display = 'none'; startPt = null;
+        if (held) {
+          const picked = hitOption(e.clientX, e.clientY);
+          if (picked) { state.wakeMode = picked; modeMenu.style.display = 'none'; save(); renderUI(); }
+          return;
+        }
+        if (dragged) return;
+        if (modeMenu.style.display === 'block') { modeMenu.style.display = 'none'; } else { enterBlackout(); }
+      });
+
+      moonBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+      document.querySelectorAll('.mode-opt').forEach((btn) => {
+        btn.addEventListener('click', () => { state.wakeMode = btn.dataset.mode; modeMenu.style.display = 'none'; save(); renderUI(); });
+      });
+
+      // Controls & modals
+      sizeSlider.addEventListener('input', (e) => { state.moonSize = Number(e.target.value); save(); renderUI(); });
+      opacitySlider.addEventListener('input', (e) => { state.moonOpacity = Number(e.target.value); save(); renderUI(); });
+      el('seg-dim').addEventListener('click', () => { state.wakeMode = 'dim'; save(); renderUI(); });
+      el('seg-combo').addEventListener('click', () => { state.wakeMode = 'combo'; save(); renderUI(); });
+      el('toggle-wakelock').addEventListener('click', () => { state.keepWakeLock = !state.keepWakeLock; save(); renderUI(); state.keepWakeLock ? ensureAwake() : releaseAwake(); });
+      el('toggle-fullscreen').addEventListener('click', () => { state.enterFullscreen = !state.enterFullscreen; save(); renderUI(); });
+      el('reset-moon').addEventListener('click', () => { state.moonSize = 108; state.moonOpacity = 0.9; state.moonPos = { x: 50, y: 48 }; save(); renderUI(); });
+
+      const toggleModal = (id, open) => el(id).classList.toggle('open', open);
+      el('open-info').addEventListener('click', () => toggleModal('info-modal', true));
+      el('nav-about').addEventListener('click', () => toggleModal('info-modal', true));
+      el('close-info').addEventListener('click', () => toggleModal('info-modal', false));
+      el('info-to-install').addEventListener('click', () => { toggleModal('info-modal', false); toggleModal('install-modal', true); });
+      el('open-install').addEventListener('click', () => toggleModal('install-modal', true));
+      el('foot-install').addEventListener('click', () => toggleModal('install-modal', true));
+      el('close-install').addEventListener('click', () => toggleModal('install-modal', false));
+      el('info-modal').addEventListener('click', (e) => { if (e.target === el('info-modal')) toggleModal('info-modal', false); });
+      el('install-modal').addEventListener('click', (e) => { if (e.target === el('install-modal')) toggleModal('install-modal', false); });
+
+      el('download-apk').addEventListener('click', async () => {
+        try {
+          const r = await fetch('./ScreenSet.apk', { method: 'HEAD' });
+          const ct = r.headers.get('content-type') || '';
+          if (r.ok && !ct.includes('text/html')) {
+            const a = document.createElement('a'); a.href = './ScreenSet.apk'; a.download = 'ScreenSet.apk'; a.click();
+            return;
+          }
+        } catch {}
+        el('apk-notice').style.display = 'block';
+      });
+
+      renderUI();
+      if (state.keepWakeLock) ensureAwake();
+    })();
+  </script>
+</body>
+</html>
